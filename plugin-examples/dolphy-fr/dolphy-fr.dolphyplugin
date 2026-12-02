@@ -1,0 +1,216 @@
+# SPDX-License-Identifier: GPL-3.0-only
+__id__ = "dolphy_fr"
+__name__ = "Dolphy Français"
+__version__ = "1.0.0"
+__author__ = "qbpg"
+__description__ = "Guide français hors ligne pour les outils Dolphy. Les écrans intégrés gardent leur langue."
+__icon__ = "rounded:translate"
+__permissions__ = []
+
+import json
+
+
+REFERENCE_VERSION = "2.7"
+GUIDE_SETTING = "guide_enabled"
+TOPICS = (
+    ("Accueil et navigation", (
+        ("Functions", "Fonctions"),
+        ("Recommended", "Recommandé"),
+        ("Pinned", "Épinglés"),
+        ("All Functions", "Toutes les fonctions"),
+        ("Other", "Autres"),
+        ("Settings", "Paramètres"),
+    )),
+    ("Paramètres et gestionnaire de plugins", (
+        ("Personalisation", "Personnalisation"),
+        ("Language", "Langue"),
+        ("Theme", "Thème"),
+        ("Accent Color", "Couleur d’accentuation"),
+        ("Import plugin", "Importer un plugin"),
+        ("Plugin Store", "Catalogue de plugins"),
+        ("Capabilities and access", "Capacités et accès"),
+        ("No special capabilities were detected in the code", "Aucune capacité particulière détectée dans le code"),
+    )),
+    ("Bluetooth, BLE et scanner NRF", (
+        ("NRF Scanner", "Scanner NRF"),
+        ("Start Scanning", "Lancer la recherche"),
+        ("Stop Scanning", "Arrêter la recherche"),
+        ("No devices found", "Aucun appareil détecté"),
+        ("MAC Address", "Adresse MAC"),
+        ("Signal Strength", "Puissance du signal"),
+        ("Manufacturer", "Fabricant"),
+        ("GATT services", "Services GATT"),
+    )),
+    ("Balises NFC", (
+        ("NFC Tools", "Outils NFC"),
+        ("Read Tag", "Lire une balise"),
+        ("Write to NFC tag", "Écrire sur une balise NFC"),
+        ("NFC Tag Emulation", "Émulation de balise NFC"),
+        ("Read-only", "Lecture seule"),
+        ("History", "Historique"),
+    )),
+    ("Télécommandes infrarouges", (
+        ("IR Remotes (TV)", "Télécommandes IR (TV)"),
+        ("Universal Remotes", "Télécommandes universelles"),
+        ("Your Remotes", "Vos télécommandes"),
+        ("Add to favorites", "Ajouter aux favoris"),
+        ("Import .ir file", "Importer un fichier .ir"),
+        ("IR module connected", "Module IR connecté"),
+    )),
+    ("Wi-Fi, réseau local et caméras IP", (
+        ("LAN Tools", "Outils réseau local"),
+        ("LAN scanner", "Scanner du réseau local"),
+        ("Camera search", "Recherche de caméras"),
+        ("Discovered cameras", "Caméras détectées"),
+        ("No cameras found on the network", "Aucune caméra détectée sur le réseau"),
+        ("Live", "En direct"),
+    )),
+    ("Clavier, souris et scripts", (
+        ("Keyboard", "Clavier"),
+        ("HID Configuration", "Configuration HID"),
+        ("Touchpad Sensitivity (Move)", "Sensibilité du pavé tactile (déplacement)"),
+        ("Touchpad Sensitivity (Scroll)", "Sensibilité du pavé tactile (défilement)"),
+        ("Import DuckyScript", "Importer un fichier DuckyScript"),
+        ("Select scripts", "Sélectionner des scripts"),
+    )),
+    ("Codes QR", (
+        ("QR Tools", "Outils QR"),
+        ("QR Code Generator", "Générateur de codes QR"),
+        ("Create and save your QR codes", "Créer et enregistrer des codes QR"),
+    )),
+    ("Dolphy Chat", (
+        ("Connected", "Connecté"),
+        ("Offline", "Hors ligne"),
+        ("No messages yet", "Aucun message pour le moment"),
+        ("Type a message", "Saisir un message"),
+        ("Sending…", "Envoi en cours…"),
+        ("Delivery failed for one or more users", "Échec de la remise à un ou plusieurs destinataires"),
+    )),
+    ("Diffusion vidéo et impression", (
+        ("Choose video", "Choisir une vidéo"),
+        ("Open local site", "Ouvrir le site local"),
+        ("Video ready. Choose a device.", "Vidéo prête. Choisissez un appareil."),
+        ("Wi-Fi Print", "Impression Wi-Fi"),
+        ("Choose file", "Choisir un fichier"),
+        ("Add IPP printer", "Ajouter une imprimante IPP"),
+        ("Print test page", "Imprimer une page de test"),
+    )),
+    ("Compagnon dauphin", (
+        ("Passport", "Passeport"),
+        ("Mood", "Humeur"),
+        ("Level", "Niveau"),
+        ("XP to Level Up", "XP avant le prochain niveau"),
+        ("Customize animations", "Personnaliser les animations"),
+        ("Set animation as permanent on home screen?", "Utiliser cette animation en permanence sur l’écran d’accueil ?"),
+    )),
+    ("Autorisations, erreurs et confirmations", (
+        ("Bluetooth access", "Accès au Bluetooth"),
+        ("Grant access", "Autoriser l’accès"),
+        ("Open app settings", "Ouvrir les paramètres de l’application"),
+        ("Connection error", "Erreur de connexion"),
+        ("Operation failed", "Échec de l’opération"),
+        ("Retry", "Réessayer"),
+        ("Don’t show again", "Ne plus afficher"),
+        ("Cancel", "Annuler"),
+    )),
+)
+ENTRY_COUNT = sum(len(entries) for _, entries in TOPICS)
+COVERAGE = "{} équivalences anglais-français dans le guide. 0 texte natif remplacé.".format(ENTRY_COUNT)
+
+
+class DolphyFrench(BasePlugin):
+    def on_plugin_load(self):
+        items = [
+            {"type": "switch", "key": GUIDE_SETTING, "default": True,
+             "title": "Afficher le guide français",
+             "subtitle": "Cette préférence est conservée au redémarrage."},
+            {"type": "nav", "title": "Ouvrir le guide", "subtitle": COVERAGE,
+             "icon": "translate", "screen": "main"},
+        ]
+        if not self.api.registerSettings(__name__, json.dumps(items, ensure_ascii=False), 35):
+            raise RuntimeError("Impossible d’enregistrer les paramètres de Dolphy Français.")
+        self.add_module(
+            __name__, "Équivalences des libellés de Dolphy", "translate", "main", "PLUGINS",
+        )
+
+    def host_version(self, api):
+        try:
+            context = api.getContext()
+            package = context.getPackageManager().getPackageInfo(context.getPackageName(), 0)
+            return str(package.versionName) if package.versionName else None
+        except Exception:
+            # La lecture de la version est facultative. Le guide reste disponible.
+            return None
+
+    def coverage_info(self, api):
+        version = self.host_version(api)
+        if version == REFERENCE_VERSION:
+            compatibility = "Version de référence des contenus."
+        else:
+            compatibility = "Les libellés et les menus peuvent différer de la version de référence {}.".format(
+                REFERENCE_VERSION,
+            )
+        return "Plugin {} · Dolphy {}\n{}\n{}".format(
+            __version__, version or "version inconnue", compatibility, COVERAGE,
+        )
+
+    def screen_main(self, ui, api, state):
+        children = [
+            ui.text(self.coverage_info(api)),
+            ui.text(
+                "Les écrans de Dolphy restent dans leur langue d’origine. "
+                "Le guide présente les libellés anglais avec leur équivalent français."
+            ),
+        ]
+        if self.guide_enabled():
+            children.extend(
+                ui.function_row(
+                    title,
+                    "{} entrées".format(len(entries)),
+                    icon="translate",
+                    on_click=self.topic_callback(index),
+                )
+                for index, (title, entries) in enumerate(TOPICS)
+            )
+        else:
+            children.append(ui.text("Guide masqué. Réactivez-le dans les paramètres de Dolphy Français."))
+        return ui.scaffold(title=__name__, content=ui.lazy_column(children, padding=16, spacing=10))
+
+    def guide_enabled(self):
+        try:
+            return self.get_setting(GUIDE_SETTING, True) is not False
+        except ValueError:
+            return True
+
+    def topic_callback(self, index):
+        # La route encode uniquement le numéro de rubrique. Aucune action native
+        # ni aucune opération réseau n’est associée à ces boutons.
+        target = "topic_" + str(index)
+
+        def open_topic():
+            self.navigate(target)
+
+        return open_topic
+
+    def render_topic(self, ui, index):
+        title, entries = TOPICS[index]
+        if self.guide_enabled():
+            children = [
+                ui.card([ui.text(french, "titleMedium"), ui.text(english)])
+                for english, french in entries
+            ]
+        else:
+            children = [ui.text("Le guide est désactivé dans les paramètres de Dolphy Français.")]
+        return ui.scaffold(title=title, content=ui.lazy_column(children, padding=16, spacing=10))
+
+
+def _topic_screen(index):
+    def render(self, ui, api, state):
+        return self.render_topic(ui, index)
+
+    return render
+
+
+# Le runtime résout les écrans par leur méthode screen_<route>.
+for _index in range(len(TOPICS)):
+    setattr(DolphyFrench, "screen_topic_" + str(_index), _topic_screen(_index))
